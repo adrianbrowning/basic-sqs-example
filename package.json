@@ -1,0 +1,12 @@
+{
+  "name": "basic-sqs",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SQS monorepo with pnpm workspace",
+  "scripts": {
+    "start": "node src/index.ts",
+    "build": "pnpm -r build",
+    "build:worker": "pnpm --filter @basic-sqs/worker build"
+  },
+  "private": true
+}

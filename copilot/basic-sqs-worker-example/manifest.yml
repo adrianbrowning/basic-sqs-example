@@ -1,0 +1,44 @@
+# The manifest for the "basic-sqs-worker-#" service.
+# Read the full specification for the "Worker Service" type at:
+# https://aws.github.io/copilot-cli/docs/manifest/worker-service/
+
+# Your service name will be used in naming your resources like log groups, ECS services, etc.
+name: basic-sqs-worker-#
+type: Worker Service
+
+# Configuration for your containers and service.
+image:
+  # Docker build arguments.
+  build:
+    dockerfile: packages/worker/Dockerfile
+    context: .
+
+cpu: 256       #1024 # Number of CPU units for the task.
+memory: 512    #4096 # Amount of memory in MiB used by the task.
+platform: linux/arm64  # See https://aws.github.io/copilot-cli/docs/manifest/worker-service/#platform
+#count: 1       # Number of tasks that should be running in your service.
+count:        # Number of tasks that should be running in your service.
+  range: 0-3
+  queue_delay:
+    acceptable_latency: 25m
+    msg_processing_time: 5m
+  cooldown:
+    in: 60s
+    out: 900s
+exec: true     # Enable running commands in your container.
+
+build:
+  platform: linux/arm64
+
+
+subscribe:
+  queue:
+    delay: 1s
+    dead_letter:
+      tries: 5
+    fifo: true # Configure the default SQS queue to be FIFO.
+
+secrets:
+  SM_JSON:
+    secretsmanager: <YOUR_SECRET_NAME>
+

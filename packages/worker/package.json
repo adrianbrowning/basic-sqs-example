@@ -1,0 +1,20 @@
+{
+  "name": "@basic-sqs/worker",
+  "version": "1.0.0",
+  "description": "SQS Worker Service",
+  "main": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.ts",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@aws-sdk/client-ecs": "^3.883.0",
+    "@aws-sdk/client-secrets-manager": "^3.883.0",
+    "@aws-sdk/client-sqs": "^3.864.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  },
+  "private": true
+}

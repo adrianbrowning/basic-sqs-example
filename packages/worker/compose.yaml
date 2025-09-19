@@ -1,0 +1,91 @@
+version: "3.8"
+
+services:
+  localstack:
+    image: localstack/localstack
+    ports:
+      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:4510-4559:4510-4559"
+    environment:
+      - SERVICES=sqs
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - MAIN_DOCKER_NETWORK=testnet
+      - DEBUG=${DEBUG:-0}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      testnet:
+        ipv4_address: 10.0.2.20
+
+  create-queue:
+    image: localstack/localstack
+    networks:
+      - testnet
+    dns:
+      - 10.0.2.20
+    depends_on:
+      - localstack
+    entrypoint: >
+      bash -c "        
+      echo 3;
+       until awslocal --endpoint=http://sqs.us-east-1.localhost.localstack.cloud:4566 sqs list-queues >/dev/null 2>&1; do        
+        sleep 2
+       done
+       awslocal --endpoint=http://sqs.us-east-1.localhost.localstack.cloud:4566   sqs create-queue --queue-name localstack-queue.fifo --attributes FifoQueue=true        
+      "
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+      - MAIN_DOCKER_NETWORK=testnet
+
+  worker:
+    build:
+      context: ../../
+      dockerfile: packages/worker/Dockerfile
+    depends_on:
+      localstack:
+        condition: service_healthy
+      create-queue:
+        condition: service_completed_successfully
+    environment:
+      - COPILOT_QUEUE_URI=http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/localstack-queue.fifo
+      - SQS_ENDPOINT=http://sqs.us-east-1.localhost.localstack.cloud:4566
+      - AWS_REGION=eu-central-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - 'SM_JSON={"WEBHOOK_URL": "https://webhook.site/7ab2ba75-d7fb-4440-a93e-f653129adf73"}'
+    networks:
+      - testnet
+    dns:
+      - 10.0.2.20
+
+  send-msg-to-queue:
+    image: localstack/localstack
+    networks:
+      - testnet
+    dns:
+      - 10.0.2.20
+    depends_on:
+      - worker
+    entrypoint:
+      - bash
+      - -c
+      - |
+        awslocal sqs send-message \
+          --endpoint=http://sqs.us-east-1.localhost.localstack.cloud:4566 \
+          --queue-url http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/localstack-queue.fifo \
+          --message-body "Hello World" \
+          --message-group-id "test-group" \
+          --message-deduplication-id "unique-msg-4"
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+      - MAIN_DOCKER_NETWORK=testnet
+networks:
+  testnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.2.0/24

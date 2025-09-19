@@ -38,6 +38,10 @@ subscribe:
       tries: 5
     fifo: true # Configure the default SQS queue to be FIFO.
 
+# Environment variables
+variables:
+  SQS_ENDPOINT: https://sqs.${COPILOT_ENVIRONMENT_REGION}.amazonaws.com
+
 secrets:
   SM_JSON:
     secretsmanager: <YOUR_SECRET_NAME>

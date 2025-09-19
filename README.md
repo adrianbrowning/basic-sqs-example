@@ -154,6 +154,14 @@ image:
     context: .
 ``` 
 
+#### Environment Variables
+Add these environment variables to the manifest:
+
+```yml
+variables:
+  SQS_ENDPOINT: https://sqs.${COPILOT_ENVIRONMENT_REGION}.amazonaws.com
+```
+
 #### Auto-scaling Configuration
 From:
 ```yml
@@ -208,7 +216,9 @@ When using a pre-created secret in Secrets Manager, add the following tags:
 
 ## Local Development
 
-For local development and testing:
+### Using Docker Directly
+
+For basic local development and testing:
 
 ```bash
 # Build the Docker image locally
@@ -217,6 +227,36 @@ docker build --platform=linux/arm64 -t basic-sqs-test-pnpm -f packages/worker/Do
 # Run the container interactively
 docker run -i basic-sqs-test-pnpm
 ```
+
+### Using Localstack
+
+For a complete local development environment with SQS:
+
+```bash
+# Start the Localstack environment with worker and queue
+docker compose -f packages/worker/compose.yaml up
+
+# In another terminal, you can send test messages to the queue
+docker compose -f packages/worker/compose.yaml run send-msg-to-queue
+```
+
+This setup includes:
+- A Localstack container providing SQS
+- Automatic queue creation
+- Worker service connecting to the local SQS
+- Test service for sending messages to the queue
+
+The worker will process messages from the queue and send them to the configured webhook.
+
+#### Environment Configuration
+
+The worker service uses environment variables to adapt to different environments:
+
+- `SQS_ENDPOINT` - Endpoint URL for the SQS service
+  - In AWS: `https://sqs.<region>.amazonaws.com` (set automatically in AWS environment)
+  - In Localstack: `http://sqs.us-east-1.localhost.localstack.cloud:4566` (set in compose.yaml)
+
+This allows the code to run unchanged in both environments.
 
 ## Testing the Deployment
 

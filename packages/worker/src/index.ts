@@ -30,7 +30,11 @@ if (!WEBHOOK_URL || typeof WEBHOOK_URL !== "string" || WEBHOOK_URL.trim() === ""
 }
 
 
-const sqs = new SQSClient({ region: REGION });
+const SQS_ENDPOINT = process.env.SQS_ENDPOINT;
+
+const sqs = new SQSClient({
+    endpoint: SQS_ENDPOINT,
+    region: REGION });
 
 let running = true;
 process.on("SIGTERM", () => (running = false));

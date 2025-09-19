@@ -215,9 +215,17 @@ This ensures that messages that fail processing after the specified number of at
 
 ### Message Processing Example
 
-The worker is designed to handle various message formats. Here's how messages flow through the system:
+The worker is designed to handle various message formats and environments. It uses environment variables to configure connections to SQS in both production and local development scenarios:
 
 ```typescript
+// SQS client configuration (worker/src/index.ts)
+const SQS_ENDPOINT = process.env.SQS_ENDPOINT;
+
+const sqs = new SQSClient({
+    endpoint: SQS_ENDPOINT,
+    region: REGION 
+});
+
 // Sample message processing from worker/src/index.ts
 while (running) {
     const messages = await receiveBatch();
@@ -551,6 +559,10 @@ During development, I encountered several challenges that might be useful to kno
    - Issue: TypeScript compilation errors in CDK code
    - Solution: Use `node_modules/.bin/cdk synth` to validate before deployment
 
+6. **Environment differences**:
+   - Issue: Code behaves differently in AWS vs local development environments
+   - Solution: Use environment variables like `SQS_ENDPOINT` to abstract away infrastructure differences
+
 ## Cost Optimization
 
 The auto-scaling configuration significantly helps with cost management by scaling to zero when no messages are present. Additional optimizations include:
@@ -659,6 +671,10 @@ Append:
 build:
   platform: linux/arm64
 
+# Environment variables
+variables:
+  SQS_ENDPOINT: https://sqs.${COPILOT_ENVIRONMENT_REGION}.amazonaws.com
+
 subscribe:
   queue:
     delay: 1s
@@ -697,5 +713,23 @@ curl -X POST "$API_URL?MessageGroupId=test-group" \
 # Check worker logs
 copilot svc logs -n "$SW_NAME" --follow
 ```
+
+### 7. Local Testing with Localstack
+
+For local development and testing without AWS dependencies:
+
+```bash
+# Start the Localstack environment
+docker compose -f packages/worker/compose.yaml up
+
+# In another terminal, send a test message
+docker compose -f packages/worker/compose.yaml run send-msg-to-queue
+```
+
+The local compose file includes:
+- A Localstack container providing SQS
+- Configured with SQS_ENDPOINT set to point to Localstack
+- Automatic creation of a FIFO queue
+- A worker container connecting to the local queue
 
 If you'd like to replicate this setup, here's a complete guide with all the necessary commands and configurations.
